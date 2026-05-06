@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SILAPER - PDAM Bantul</title>
+<style>
+  :root {
+    --primary: #F97316;
+    --primary-dark: #EA580C;
+    --primary-light: #FFF7ED;
+    --bg: #F8FAFC;
+    --white: #FFFFFF;
+    --text: #1E293B;
+    --text-muted: #64748B;
+    --border: #E2E8F0;
+    --green: #22C55E;
+    --red: #EF4444;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* SCREENS */
+  .screen { display: none; min-height: 100vh; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* SPLASH */
+  #screen-splash {
+    background: linear-gradient(160deg, #FFF7ED 0%, #FFEDD5 60%, #FED7AA 100%);
+    align-items: center; justify-content: center; gap: 20px; text-align: center; padding: 40px;
+  }
+  .splash-logo { width: 80px; height: 80px; background: var(--white); border-radius: 20px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(249,115,22,0.25); margin: 0 auto; }
+  .splash-logo svg { width: 50px; height: 50px; }
+  .splash-title { font-size: 32px; font-weight: 800; color: var(--primary-dark); letter-spacing: -1px; }
+  .splash-sub { font-size: 13px; color: #92400E; line-height: 1.6; max-width: 260px; }
+  .loading-bar { width: 200px; height: 4px; background: #FDBA74; border-radius: 4px; overflow: hidden; margin: 10px auto 0; }
+  .loading-fill { height: 100%; background: var(--primary); border-radius: 4px; animation: loadfill 2s ease-in-out forwards; }
+  @keyframes loadfill { 0%{width:0%} 100%{width:100%} }
+
+  /* LOGIN */
+  #screen-login {
+    background: linear-gradient(160deg, #FFF7ED 0%, #FFEDD5 60%, #FED7AA 100%);
+    align-items: center; justify-content: center; padding: 30px 24px;
+  }
+  .login-card { background: var(--white); border-radius: 24px; padding: 32px 24px; width: 100%; max-width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,0.12); }
+  .login-header { text-align: center; margin-bottom: 28px; }
+  .login-logo { width: 64px; height: 64px; background: var(--primary-light); border-radius: 16px; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; }
+  .login-logo svg { width: 38px; height: 38px; }
+  .login-header h1 { font-size: 22px; font-weight: 800; color: var(--primary-dark); }
+  .login-header p { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 6px; }
+  .input-wrap { position: relative; }
+  .input-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-muted); }
+  .form-input { width: 100%; padding: 12px 12px 12px 40px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 15px; background: var(--bg); color: var(--text); transition: border-color .2s; outline: none; }
+  .form-input:focus { border-color: var(--primary); background: var(--white); }
+  .eye-btn { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted); }
+
+  .btn-primary { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: var(--radius-sm); font-size: 16px; font-weight: 700; cursor: pointer; transition: background .2s, transform .1s; margin-top: 8px; }
+  .btn-primary:active { background: var(--primary-dark); transform: scale(0.98); }
+  .login-footer { text-align: center; margin-top: 16px; font-size: 12px; color: var(--text-muted); }
+  .error-msg { color: var(--red); font-size: 13px; text-align: center; margin-top: 10px; display: none; }
+
+  /* TOPBAR */
+  .topbar { background: var(--white); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+  .topbar-left { display: flex; align-items: center; gap: 10px; }
+  .topbar-logo { width: 36px; height: 36px; background: var(--primary-light); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .topbar-logo svg { width: 22px; height: 22px; }
+  .topbar-title { font-size: 15px; font-weight: 700; color: var(--text); }
+  .topbar-sub { font-size: 11px; color: var(--text-muted); }
+  .topbar-right { display: flex; gap: 8px; align-items: center; }
+  .icon-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--white); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .icon-btn svg { width: 18px; height: 18px; color: var(--text-muted); }
+  .avatar { width: 36px; height: 36px; border-radius: 10px; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+  /* HOME */
+  #screen-home { background: var(--bg); }
+  .home-body { flex: 1; padding: 16px; overflow-y: auto; }
+  .greeting-card { background: linear-gradient(120deg, var(--primary), var(--primary-dark)); border-radius: var(--radius); padding: 18px; color: white; margin-bottom: 16px; }
+  .greeting-card h2 { font-size: 18px; font-weight: 700; }
+  .greeting-card p { font-size: 12px; opacity: 0.85; margin-top: 4px; }
+  .greeting-date { font-size: 12px; opacity: 0.8; margin-top: 8px; background: rgba(255,255,255,0.2); display: inline-block; padding: 4px 10px; border-radius: 20px; }
+
+  .section-title { font-size: 13px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .stat-card { background: var(--white); border-radius: var(--radius-sm); padding: 14px; border: 1px solid var(--border); }
+  .stat-card .stat-num { font-size: 26px; font-weight: 800; color: var(--primary); }
+  .stat-card .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .lap-card { background: var(--white); border-radius: var(--radius-sm); padding: 14px; border: 1px solid var(--border); margin-bottom: 10px; }
+  .lap-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .lap-card h3 { font-size: 14px; font-weight: 600; }
+  .lap-card .lap-meta { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 20px; }
+  .badge-orange { background: #FFF7ED; color: var(--primary-dark); }
+  .badge-green { background: #F0FDF4; color: #166534; }
+  .badge-blue { background: #EFF6FF; color: #1D4ED8; }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+  .empty-state svg { width: 48px; height: 48px; opacity: 0.3; margin: 0 auto 12px; display: block; }
+  .empty-state p { font-size: 14px; }
+
+  /* FAB */
+  .fab { position: fixed; bottom: 80px; right: 20px; width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: white; border: none; font-size: 28px; cursor: pointer; box-shadow: 0 4px 20px rgba(249,115,22,0.4); display: flex; align-items: center; justify-content: center; z-index: 200; transition: transform .2s; }
+  .fab:active { transform: scale(0.93); }
+
+  /* BOTTOM NAV */
+  .bottom-nav { background: var(--white); border-top: 1px solid var(--border); display: flex; padding: 8px 0 max(8px, env(safe-area-inset-bottom)); position: sticky; bottom: 0; z-index: 100; }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px; cursor: pointer; color: var(--text-muted); font-size: 10px; font-weight: 500; border: none; background: none; transition: color .2s; }
+  .nav-item svg { width: 22px; height: 22px; }
+  .nav-item.active { color: var(--primary); }
+  .nav-dot { width: 5px; height: 5px; background: var(--primary); border-radius: 50%; display: none; }
+  .nav-item.active .nav-dot { display: block; }
+
+  /* FORM LAPORAN */
+  #screen-form { background: var(--bg); }
+  .form-header { background: var(--white); padding: 14px 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); }
+  .back-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .back-btn svg { width: 20px; height: 20px; }
+  .form-header h2 { font-size: 16px; font-weight: 700; }
+
+  .form-body { flex: 1; padding: 16px; overflow-y: auto; }
+  .form-card { background: var(--white); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; border: 1px solid var(--border); }
+  .form-card-title { font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+  .form-card-title svg { width: 16px; height: 16px; }
+
+  .field-group { margin-bottom: 14px; }
+  .field-group:last-child { margin-bottom: 0; }
+  .field-label { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; display: block; }
+  .field-input { width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; color: var(--text); background: var(--bg); outline: none; transition: border-color .2s; }
+  .field-input:focus { border-color: var(--primary); background: var(--white); }
+  .field-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+  .field-textarea { min-height: 80px; resize: none; }
+
+  .radio-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .radio-option { position: relative; }
+  .radio-option input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .radio-label { display: block; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; text-align: center; color: var(--text-muted); transition: all .2s; background: var(--bg); }
+  .radio-option input:checked + .radio-label { border-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); font-weight: 600; }
+
+  .datetime-display { padding: 11px 12px; background: var(--primary-light); border: 1.5px solid #FDBA74; border-radius: var(--radius-sm); font-size: 14px; color: var(--primary-dark); font-weight: 500; }
+
+  .photo-area { border: 2px dashed var(--border); border-radius: var(--radius-sm); padding: 24px; text-align: center; cursor: pointer; background: var(--bg); transition: border-color .2s; }
+  .photo-area:hover { border-color: var(--primary); }
+  .photo-area svg { width: 32px; height: 32px; color: var(--text-muted); margin: 0 auto 8px; display: block; }
+  .photo-area p { font-size: 13px; color: var(--text-muted); }
+  .photo-preview { display: none; position: relative; }
+  .photo-preview img { width: 100%; border-radius: var(--radius-sm); max-height: 180px; object-fit: cover; }
+  .photo-remove { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; background: rgba(0,0,0,0.5); border: none; color: white; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+
+  .geo-btn { width: 100%; padding: 12px; border: 1.5px solid var(--primary); border-radius: var(--radius-sm); background: var(--primary-light); color: var(--primary-dark); font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .geo-btn svg { width: 18px; height: 18px; }
+  .geo-result { margin-top: 8px; padding: 10px 12px; background: #F0FDF4; border: 1px solid #86EFAC; border-radius: var(--radius-sm); font-size: 12px; color: #166534; display: none; }
+
+  .map-placeholder { width: 100%; height: 160px; border-radius: var(--radius-sm); background: #E2E8F0; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-top: 8px; position: relative; }
+  .map-placeholder iframe { width: 100%; height: 100%; border: none; }
+
+  .submit-btn { width: 100%; padding: 16px; background: var(--primary); color: white; border: none; border-radius: var(--radius-sm); font-size: 16px; font-weight: 700; cursor: pointer; transition: background .2s; }
+  .submit-btn:active { background: var(--primary-dark); }
+
+  /* SUCCESS */
+  #screen-success { background: var(--bg); align-items: center; justify-content: center; padding: 32px; text-align: center; }
+  .success-circle { width: 100px; height: 100px; border-radius: 50%; background: #F0FDF4; border: 3px solid var(--green); display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; }
+  .success-circle svg { width: 50px; height: 50px; color: var(--green); }
+  #screen-success h2 { font-size: 22px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+  #screen-success p { font-size: 14px; color: var(--text-muted); line-height: 1.6; max-width: 280px; margin: 0 auto; }
+  .success-id { font-size: 13px; color: var(--primary); font-weight: 700; background: var(--primary-light); padding: 8px 16px; border-radius: 20px; display: inline-block; margin: 12px 0; }
+  .btn-outline { width: 100%; padding: 14px; background: var(--white); color: var(--primary); border: 2px solid var(--primary); border-radius: var(--radius-sm); font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 12px; }
+
+  /* RIWAYAT */
+  #screen-riwayat { background: var(--bg); }
+  .riwayat-body { flex: 1; padding: 16px; overflow-y: auto; }
+  .search-bar { width: 100%; padding: 11px 16px 11px 40px; border: 1.5px solid var(--border); border-radius: 24px; font-size: 14px; background: var(--white); outline: none; margin-bottom: 14px; }
+  .search-wrap { position: relative; }
+  .search-wrap svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-muted); }
+
+  /* PROFIL */
+  #screen-profil { background: var(--bg); }
+  .profil-body { flex: 1; padding: 16px; overflow-y: auto; }
+  .profil-card { background: var(--white); border-radius: var(--radius); padding: 20px; text-align: center; margin-bottom: 16px; border: 1px solid var(--border); }
+  .profil-avatar { width: 72px; height: 72px; border-radius: 50%; background: var(--primary); color: white; font-size: 24px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
+  .profil-name { font-size: 18px; font-weight: 700; }
+  .profil-unit { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  .profil-badge { display: inline-block; margin-top: 8px; padding: 4px 12px; background: var(--primary-light); color: var(--primary-dark); border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .menu-list { background: var(--white); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; }
+  .menu-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .menu-item:last-child { border-bottom: none; }
+  .menu-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--primary-light); display: flex; align-items: center; justify-content: center; }
+  .menu-icon svg { width: 18px; height: 18px; color: var(--primary); }
+  .menu-text { flex: 1; font-size: 14px; font-weight: 500; }
+  .menu-arrow svg { width: 16px; height: 16px; color: var(--text-muted); }
+  .logout-btn { width: 100%; padding: 14px; background: #FEF2F2; color: var(--red); border: 1.5px solid #FECACA; border-radius: var(--radius-sm); font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 16px; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: #1E293B; color: white; padding: 12px 20px; border-radius: 24px; font-size: 13px; font-weight: 500; z-index: 9999; opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+
+  @media (min-width: 480px) {
+    .screen { max-width: 430px; margin: 0 auto; box-shadow: 0 0 40px rgba(0,0,0,0.1); }
+    body { background: #E2E8F0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SCREEN: SPLASH -->
+<div id="screen-splash" class="screen active">
+  <div class="splash-logo">
+    <svg viewBox="0 0 50 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="50" height="50" rx="12" fill="#FFF7ED"/>
+      <path d="M10 30 Q15 10 25 18 Q35 26 40 14" stroke="#F97316" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <circle cx="25" cy="28" r="8" stroke="#F97316" stroke-width="2.5" fill="#FFF7ED"/>
+      <path d="M22 28 L24 30 L28 26" stroke="#F97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="splash-title">SILAPER</div>
+  <div class="splash-sub">Sistem Laporan Perbaikan<br>Perumdam PDAM Bantul</div>
+  <div class="loading-bar"><div class="loading-fill"></div></div>
+</div>
+
+<!-- SCREEN: LOGIN -->
+<div id="screen-login" class="screen">
+  <div class="login-card">
+    <div class="login-header">
+      <div class="login-logo">
+        <svg viewBox="0 0 50 50" fill="none">
+          <path d="M10 30 Q15 10 25 18 Q35 26 40 14" stroke="#F97316" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <circle cx="25" cy="28" r="8" stroke="#F97316" stroke-width="2.5" fill="#FFF7ED"/>
+          <path d="M22 28 L24 30 L28 26" stroke="#F97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h1>SiLaPer Login</h1>
+      <p>Sistem Laporan Perbaikan Perumdam PDAM Bantul</p>
+    </div>
+    <div class="form-group">
+      <label>Username</label>
+      <div class="input-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <input type="text" class="form-input" id="login-user" placeholder="Masukkan username" autocomplete="off">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <div class="input-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <input type="password" class="form-input" id="login-pass" placeholder="Masukkan password">
+        <button class="eye-btn" onclick="togglePass()">
+          <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Login</button>
+    <div id="login-error" class="error-msg">Username atau password salah!</div>
+    <div class="login-footer">Lupa password? Hubungi Admin</div>
+  </div>
+</div>
+
+<!-- SCREEN: HOME -->
+<div id="screen-home" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo">
+        <svg viewBox="0 0 50 50" fill="none" width="22" height="22">
+          <path d="M10 30 Q15 10 25 18 Q35 26 40 14" stroke="#F97316" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <circle cx="25" cy="28" r="8" stroke="#F97316" stroke-width="2.5" fill="#FFF7ED"/>
+        </svg>
+      </div>
+      <div>
+        <div class="topbar-title">SILAPER</div>
+        <div class="topbar-sub" id="topbar-unit">Memuat...</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="avatar" id="home-avatar" onclick="goTo('profil')">A</div>
+    </div>
+  </div>
+  <div class="home-body">
+    <div class="greeting-card">
+      <h2 id="greeting-name">Selamat Datang!</h2>
+      <p id="greeting-unit">Unit PDAM Bantul</p>
+      <div class="greeting-date" id="greeting-date">Memuat...</div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-total">0</div>
+        <div class="stat-label">Total Laporan</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-bulan" style="color:#22C55E">0</div>
+        <div class="stat-label">Bulan Ini</div>
+      </div>
+    </div>
+    <div class="section-title">Laporan Terbaru</div>
+    <div id="lap-list"></div>
+  </div>
+  <button class="fab" onclick="goTo('form')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" width="24" height="24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </button>
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="goTo('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Beranda<div class="nav-dot"></div>
+    </button>
+    <button class="nav-item" onclick="goTo('form')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Laporan<div class="nav-dot"></div>
+    </button>
+    <button class="nav-item" onclick="goTo('riwayat')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="12 8 12 12 14 14"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/></svg>
+      Riwayat<div class="nav-dot"></div>
+    </button>
+    <button class="nav-item" onclick="goTo('profil')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Profil<div class="nav-dot"></div>
+    </button>
+  </nav>
+</div>
+
+<!-- SCREEN: FORM -->
+<div id="screen-form" class="screen">
+  <div class="form-header">
+    <button class="back-btn" onclick="goTo('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <h2>Laporan Baru</h2>
+  </div>
+  <div class="form-body">
+
+    <!-- Informasi Pipa -->
+    <div class="form-card">
+      <div class="form-card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+        Informasi Pipa
+      </div>
+      <div class="field-group">
+        <label class="field-label">Jenis Pipa *</label>
+        <select id="jenis-pipa" class="field-input field-select">
+          <option value="">-- Pilih Jenis Pipa --</option>
+          <option value="PVC">PVC</option>
+          <option value="HDPE">HDPE</option>
+          <option value="GI">GI (Galvanized Iron)</option>
+          <option value="ABS">ABS</option>
+          <option value="ACP">ACP</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Diameter Pipa *</label>
+        <select id="diameter-pipa" class="field-input field-select">
+          <option value="">-- Pilih Diameter --</option>
+          <option value="13 mm">13 mm</option>
+          <option value="20 mm">20 mm</option>
+          <option value="25 mm">25 mm</option>
+          <option value="40 mm">40 mm</option>
+          <option value="50 mm">50 mm</option>
+          <option value="75 mm">75 mm</option>
+          <option value="100 mm">100 mm</option>
+          <option value="150 mm">150 mm</option>
+          <option value="200 mm">200 mm</option>
+          <option value="250 mm">250 mm</option>
+          <option value="300 mm">300 mm</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Posisi Pipa *</label>
+        <div class="radio-group">
+          <label class="radio-option"><input type="radio" name="posisi" value="Utara Jalan"><span class="radio-label">⬆ Utara Jalan</span></label>
+          <label class="radio-option"><input type="radio" name="posisi" value="Selatan Jalan"><span class="radio-label">⬇ Selatan Jalan</span></label>
+          <label class="radio-option"><input type="radio" name="posisi" value="Barat Jalan"><span class="radio-label">⬅ Barat Jalan</span></label>
+          <label class="radio-option"><input type="radio" name="posisi" value="Timur Jalan"><span class="radio-label">➡ Timur Jalan</span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Waktu -->
+    <div class="form-card">
+      <div class="form-card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Tanggal & Waktu
+      </div>
+      <div class="field-group">
+        <label class="field-label">Waktu Input (Otomatis)</label>
+        <div class="datetime-display" id="datetime-display">Memuat...</div>
+      </div>
+    </div>
+
+    <!-- Lokasi -->
+    <div class="form-card">
+      <div class="form-card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        Lokasi & Foto
+      </div>
+      <div class="field-group">
+        <label class="field-label">Judul Laporan *</label>
+        <input type="text" id="judul-laporan" class="field-input" placeholder="Contoh: Kebocoran pipa di depan pasar">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Geotag / Lokasi GPS *</label>
+        <button class="geo-btn" onclick="getLocation()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2v20M2 12h20"/></svg>
+          <span id="geo-btn-text">Ambil Lokasi GPS</span>
+        </button>
+        <div class="geo-result" id="geo-result"></div>
+        <div class="map-placeholder" id="map-container" style="display:none;">
+          <iframe id="map-frame" allowfullscreen></iframe>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Foto Lokasi *</label>
+        <div class="photo-area" id="photo-area" onclick="document.getElementById('photo-input').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <p>Tap untuk ambil foto</p>
+          <p style="font-size:11px;margin-top:4px;color:#94A3B8">JPG, PNG max 10MB</p>
+        </div>
+        <div class="photo-preview" id="photo-preview">
+          <img id="photo-img" src="" alt="Preview">
+          <button class="photo-remove" onclick="removePhoto()">×</button>
+        </div>
+        <input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none" onchange="previewPhoto(event)">
+      </div>
+    </div>
+
+    <!-- Keterangan -->
+    <div class="form-card">
+      <div class="form-card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Keterangan
+      </div>
+      <div class="field-group">
+        <label class="field-label">Keterangan / Deskripsi</label>
+        <textarea id="keterangan" class="field-input field-textarea" placeholder="Jelaskan kondisi kerusakan pipa secara detail..."></textarea>
+      </div>
+    </div>
+
+    <button class="submit-btn" onclick="submitLaporan()">Kirim Laporan</button>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<!-- SCREEN: SUCCESS -->
+<div id="screen-success" class="screen">
+  <div class="success-circle">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+  </div>
+  <h2>Laporan Terkirim!</h2>
+  <div class="success-id" id="success-id">LAP-001</div>
+  <p>Laporan perbaikan pipa berhasil dikirim. Tim teknisi akan segera menindaklanjuti.</p>
+  <button class="btn-primary" style="max-width:280px;margin-top:24px" onclick="goTo('home')">Kembali ke Beranda</button>
+  <button class="btn-outline" style="max-width:280px" onclick="goTo('form')">Buat Laporan Baru</button>
+</div>
+
+<!-- SCREEN: RIWAYAT -->
+<div id="screen-riwayat" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div>
+        <div class="topbar-title">Riwayat Laporan</div>
+        <div class="topbar-sub" id="riwayat-count">0 laporan</div>
+      </div>
+    </div>
+  </div>
+  <div class="riwayat-body">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" class="search-bar" id="search-input" placeholder="Cari laporan..." oninput="filterLaporan()">
+    </div>
+    <div id="riwayat-list"></div>
+  </div>
+  <nav class="bottom-nav">
+    <button class="nav-item" onclick="goTo('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Beranda<div class="nav-dot"></div>
+    </button>
+    <button class="nav-item" onclick="goTo('form')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Laporan<div class="nav-dot"></div>
+    </button>
+    <button class="nav-item active" onclick="goTo('riwayat')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="12 8 12 12 14 14"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/></svg>
+      Riwayat<div class="nav-dot"></div>
+    </button>
+    <button class="nav-item" onclick="goTo('profil')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Profil<div class="nav-dot"></div>
+    </button>
+  </nav>
+</div>
+
+<!-- SCREEN: PROFIL -->
+<div id="screen-profil" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="back-btn" onclick="goTo('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div class="topbar-title">Profil Saya</div>
+    </div>
+  </div>
+  <div class="profil-body">
+    <div class="profil-card">
+      <div class="profil-avatar" id="profil-avatar">A</div>
+      <div class="profil-name" id="profil-name">-</div>
+      <div class="profil-unit" id="profil-unit-text">-</div>
+      <div class="profil-badge" id="profil-badge">Unit</div>
+    </div>
+    <div class="menu-list">
+      <div class="menu-item">
+        <div class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+        <span class="menu-text" id="profil-username-text">Username</span>
+        <div class="menu-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        <span class="menu-text" id="profil-laporan-text">Total Laporan: 0</span>
+        <div class="menu-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+      <div class="menu-item" onclick="goTo('riwayat')">
+        <div class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><polyline points="12 8 12 12 14 14"/><path d="M3.05 11a9 9 0 1 1 .5 4"/></svg></div>
+        <span class="menu-text">Lihat Riwayat Laporan</span>
+        <div class="menu-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="doLogout()">Keluar / Logout</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== DATA USERS ==========
+const USERS = [
+  { username: 'unit01', password: 'bantul01', nama: 'Budi Santoso', unit: 'Unit Bantul', kode: 'UB01' },
+  { username: 'unit02', password: 'bantul02', nama: 'Siti Rahayu', unit: 'Unit Sewon', kode: 'US02' },
+  { username: 'unit03', password: 'bantul03', nama: 'Ahmad Fauzi', unit: 'Unit Kasihan', kode: 'UK03' },
+  { username: 'unit04', password: 'bantul04', nama: 'Dewi Lestari', unit: 'Unit Banguntapan', kode: 'UBT04' },
+  { username: 'unit05', password: 'bantul05', nama: 'Rizki Pratama', unit: 'Unit Piyungan', kode: 'UP05' },
+  { username: 'unit06', password: 'bantul06', nama: 'Eko Wahyudi', unit: 'Unit Pleret', kode: 'UPL06' },
+  { username: 'unit07', password: 'bantul07', nama: 'Rina Kusuma', unit: 'Unit Jetis', kode: 'UJ07' },
+  { username: 'unit08', password: 'bantul08', nama: 'Hendra Wijaya', unit: 'Unit Bambanglipuro', kode: 'UBL08' },
+  { username: 'unit09', password: 'bantul09', nama: 'Yulia Sari', unit: 'Unit Pandak', kode: 'UPD09' },
+  { username: 'unit10', password: 'bantul10', nama: 'Doni Setiawan', unit: 'Unit Srandakan', kode: 'USR10' },
+  { username: 'unit11', password: 'bantul11', nama: 'Maya Anggraini', unit: 'Unit Sanden', kode: 'USD11' },
+  { username: 'unit12', password: 'bantul12', nama: 'Fajar Nugroho', unit: 'Unit Kretek', kode: 'UKR12' },
+  { username: 'unit13', password: 'bantul13', nama: 'Indah Permata', unit: 'Unit Pundong', kode: 'UPN13' },
+  { username: 'unit14', password: 'bantul14', nama: 'Wahyu Hidayat', unit: 'Unit Imogiri', kode: 'UI14' },
+  { username: 'unit15', password: 'bantul15', nama: 'Sri Mulyani', unit: 'Unit Dlingo', kode: 'UD15' },
+];
+
+// ========== STATE ==========
+let currentUser = null;
+let laporanData = JSON.parse(localStorage.getItem('silaper_laporan') || '[]');
+let geoData = null;
+let lapCounter = laporanData.length;
+
+// ========== INIT ==========
+window.onload = () => {
+  updateDatetime();
+  setInterval(updateDatetime, 1000);
+
+  // Check saved session
+  const saved = localStorage.getItem('silaper_user');
+  if (saved) {
+    currentUser = JSON.parse(saved);
+    setTimeout(() => { goTo('home'); }, 100);
+  }
+
+  // Auto-transition splash
+  setTimeout(() => {
+    if (!currentUser) goTo('login');
+  }, 2200);
+};
+
+// ========== NAVIGATION ==========
+function goTo(screen) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + screen).classList.add('active');
+
+  if (screen === 'home') refreshHome();
+  if (screen === 'riwayat') refreshRiwayat();
+  if (screen === 'profil') refreshProfil();
+  if (screen === 'form') resetForm();
+
+  // Update nav active
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+}
+
+// ========== DATETIME ==========
+function updateDatetime() {
+  const now = new Date();
+  const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+  const dateStr = now.toLocaleDateString('id-ID', opts);
+  const timeStr = now.toLocaleTimeString('id-ID');
+  const el = document.getElementById('datetime-display');
+  if (el) el.textContent = dateStr + ', ' + timeStr;
+
+  const gd = document.getElementById('greeting-date');
+  if (gd) gd.textContent = dateStr;
+}
+
+// ========== LOGIN ==========
+function togglePass() {
+  const inp = document.getElementById('login-pass');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function doLogin() {
+  const u = document.getElementById('login-user').value.trim();
+  const p = document.getElementById('login-pass').value;
+  const errEl = document.getElementById('login-error');
+  const user = USERS.find(x => x.username === u && x.password === p);
+  if (!user) {
+    errEl.style.display = 'block';
+    setTimeout(() => errEl.style.display = 'none', 3000);
+    return;
+  }
+  currentUser = user;
+  localStorage.setItem('silaper_user', JSON.stringify(user));
+  goTo('home');
+}
+
+function doLogout() {
+  if (!confirm('Yakin ingin keluar?')) return;
+  currentUser = null;
+  localStorage.removeItem('silaper_user');
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+  goTo('login');
+}
+
+// ========== HOME ==========
+function refreshHome() {
+  if (!currentUser) return;
+  document.getElementById('topbar-unit').textContent = currentUser.unit;
+  document.getElementById('greeting-name').textContent = 'Selamat Datang, ' + currentUser.nama.split(' ')[0] + '!';
+  document.getElementById('greeting-unit').textContent = currentUser.unit;
+  document.getElementById('home-avatar').textContent = currentUser.nama[0];
+
+  const myLap = laporanData.filter(l => l.userId === currentUser.username);
+  const now = new Date();
+  const bulanIni = myLap.filter(l => {
+    const d = new Date(l.timestamp);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  });
+
+  document.getElementById('stat-total').textContent = myLap.length;
+  document.getElementById('stat-bulan').textContent = bulanIni.length;
+
+  const listEl = document.getElementById('lap-list');
+  if (myLap.length === 0) {
+    listEl.innerHTML = `<div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <p>Belum ada laporan.<br>Tap + untuk membuat laporan baru.</p>
+    </div>`;
+    return;
+  }
+  const recent = [...myLap].reverse().slice(0, 5);
+  listEl.innerHTML = recent.map(l => `
+    <div class="lap-card">
+      <div class="lap-card-top">
+        <div><div style="font-size:14px;font-weight:600">${l.judul || 'Laporan Pipa'}</div></div>
+        <span class="badge badge-orange">${l.jenisPipa}</span>
+      </div>
+      <div class="lap-meta">${l.diameterPipa} · ${l.posisiPipa}</div>
+      <div class="lap-meta" style="margin-top:4px;color:#94A3B8;font-size:11px">${l.idLaporan} · ${formatDate(l.timestamp)}</div>
+    </div>
+  `).join('');
+}
+
+// ========== FORM ==========
+function resetForm() {
+  document.getElementById('jenis-pipa').value = '';
+  document.getElementById('diameter-pipa').value = '';
+  document.getElementById('judul-laporan').value = '';
+  document.getElementById('keterangan').value = '';
+  document.querySelectorAll('input[name="posisi"]').forEach(r => r.checked = false);
+  geoData = null;
+  document.getElementById('geo-result').style.display = 'none';
+  document.getElementById('geo-btn-text').textContent = 'Ambil Lokasi GPS';
+  document.getElementById('map-container').style.display = 'none';
+  removePhoto();
+}
+
+function getLocation() {
+  const btn = document.getElementById('geo-btn-text');
+  btn.textContent = 'Mengambil lokasi...';
+  if (!navigator.geolocation) {
+    showToast('Browser tidak mendukung GPS');
+    btn.textContent = 'Ambil Lokasi GPS';
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      geoData = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: Math.round(pos.coords.accuracy) };
+      btn.textContent = '✓ Lokasi Didapat';
+      const resEl = document.getElementById('geo-result');
+      resEl.style.display = 'block';
+      resEl.innerHTML = `📍 Lat: ${geoData.lat.toFixed(6)}, Lng: ${geoData.lng.toFixed(6)}<br>Akurasi: ±${geoData.acc}m`;
+      // Show OpenStreetMap
+      const mapEl = document.getElementById('map-container');
+      mapEl.style.display = 'block';
+      document.getElementById('map-frame').src =
+        `https://www.openstreetmap.org/export/embed.html?bbox=${geoData.lng-0.005},${geoData.lat-0.005},${geoData.lng+0.005},${geoData.lat+0.005}&layer=mapnik&marker=${geoData.lat},${geoData.lng}`;
+    },
+    err => {
+      btn.textContent = 'Ambil Lokasi GPS';
+      showToast('Gagal ambil lokasi. Aktifkan GPS.');
+    },
+    { timeout: 10000, enableHighAccuracy: true }
+  );
+}
+
+function previewPhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    document.getElementById('photo-img').src = ev.target.result;
+    document.getElementById('photo-area').style.display = 'none';
+    document.getElementById('photo-preview').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function removePhoto() {
+  document.getElementById('photo-input').value = '';
+  document.getElementById('photo-img').src = '';
+  document.getElementById('photo-area').style.display = 'block';
+  document.getElementById('photo-preview').style.display = 'none';
+}
+
+function submitLaporan() {
+  const jenis = document.getElementById('jenis-pipa').value;
+  const diameter = document.getElementById('diameter-pipa').value;
+  const posisi = document.querySelector('input[name="posisi"]:checked');
+  const judul = document.getElementById('judul-laporan').value.trim();
+
+  if (!jenis) { showToast('Pilih jenis pipa terlebih dahulu'); return; }
+  if (!diameter) { showToast('Pilih diameter pipa terlebih dahulu'); return; }
+  if (!posisi) { showToast('Pilih posisi pipa terlebih dahulu'); return; }
+  if (!judul) { showToast('Isi judul laporan terlebih dahulu'); return; }
+  if (!geoData) { showToast('Ambil lokasi GPS terlebih dahulu'); return; }
+
+  lapCounter++;
+  const idLap = currentUser.kode + '-' + String(lapCounter).padStart(4, '0');
+  const now = new Date();
+
+  const laporan = {
+    idLaporan: idLap,
+    userId: currentUser.username,
+    namaUser: currentUser.nama,
+    unit: currentUser.unit,
+    judul: judul,
+    jenisPipa: jenis,
+    diameterPipa: diameter,
+    posisiPipa: posisi.value,
+    timestamp: now.toISOString(),
+    lokasi: geoData,
+    foto: document.getElementById('photo-img').src || null,
+    keterangan: document.getElementById('keterangan').value,
+  };
+
+  laporanData.push(laporan);
+  localStorage.setItem('silaper_laporan', JSON.stringify(laporanData));
+
+  document.getElementById('success-id').textContent = idLap;
+  goTo('success');
+}
+
+// ========== RIWAYAT ==========
+function refreshRiwayat() {
+  const myLap = laporanData.filter(l => l.userId === currentUser.username);
+  document.getElementById('riwayat-count').textContent = myLap.length + ' laporan';
+  renderRiwayat(myLap);
+}
+
+function filterLaporan() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const myLap = laporanData.filter(l => l.userId === currentUser.username);
+  const filtered = myLap.filter(l =>
+    l.judul.toLowerCase().includes(q) ||
+    l.jenisPipa.toLowerCase().includes(q) ||
+    l.idLaporan.toLowerCase().includes(q)
+  );
+  renderRiwayat(filtered);
+}
+
+function renderRiwayat(list) {
+  const el = document.getElementById('riwayat-list');
+  if (list.length === 0) {
+    el.innerHTML = `<div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="12 8 12 12 14 14"/><path d="M3.05 11a9 9 0 1 1 .5 4"/></svg>
+      <p>Tidak ada laporan ditemukan.</p>
+    </div>`;
+    return;
+  }
+  el.innerHTML = [...list].reverse().map(l => `
+    <div class="lap-card">
+      <div class="lap-card-top">
+        <div style="flex:1"><div style="font-size:14px;font-weight:600">${l.judul}</div></div>
+        <span class="badge badge-orange">${l.jenisPipa}</span>
+      </div>
+      <div class="lap-meta">${l.diameterPipa} · ${l.posisiPipa}</div>
+      ${l.keterangan ? `<div class="lap-meta" style="margin-top:6px;color:#475569">${l.keterangan.substring(0,80)}${l.keterangan.length>80?'...':''}</div>` : ''}
+      <div style="display:flex;justify-content:space-between;margin-top:8px;align-items:center">
+        <span style="font-size:11px;color:#94A3B8">${l.idLaporan}</span>
+        <span style="font-size:11px;color:#94A3B8">${formatDate(l.timestamp)}</span>
+      </div>
+      ${l.lokasi ? `<div style="font-size:11px;color:#94A3B8;margin-top:4px">📍 ${l.lokasi.lat.toFixed(5)}, ${l.lokasi.lng.toFixed(5)}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+// ========== PROFIL ==========
+function refreshProfil() {
+  if (!currentUser) return;
+  const inisial = currentUser.nama.split(' ').map(w=>w[0]).join('').substring(0,2);
+  document.getElementById('profil-avatar').textContent = inisial;
+  document.getElementById('profil-name').textContent = currentUser.nama;
+  document.getElementById('profil-unit-text').textContent = currentUser.unit;
+  document.getElementById('profil-badge').textContent = currentUser.kode;
+  document.getElementById('profil-username-text').textContent = 'Username: ' + currentUser.username;
+  const myLap = laporanData.filter(l => l.userId === currentUser.username);
+  document.getElementById('profil-laporan-text').textContent = 'Total Laporan: ' + myLap.length;
+}
+
+// ========== UTILS ==========
+function formatDate(iso) {
+  return new Date(iso).toLocaleString('id-ID', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
